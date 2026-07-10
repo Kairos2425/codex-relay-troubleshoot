@@ -1,0 +1,746 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Codex 中转站故障手册</title>
+<style>
+:root{
+  --bg:#F7F4F0;--surface:#FFFFFF;--surface2:#F0EDE9;
+  --accent:#DA7756;--accent2:#C96442;--accent-light:#FAF0EC;
+  --text:#1A1A1A;--text2:#6B6B6B;--text3:#9E9E9E;
+  --border:#E5E2DF;--border2:#D4D0CC;
+  --red:#DC2626;--red-bg:#FEF2F2;--red-border:#FECACA;
+  --orange:#D97706;--orange-bg:#FFFBEB;--orange-border:#FDE68A;
+  --blue:#2563EB;--blue-bg:#EFF6FF;--blue-border:#BFDBFE;
+  --purple:#7C3AED;--purple-bg:#F5F3FF;--purple-border:#DDD6FE;
+  --green:#16A34A;--green-bg:#F0FDF4;--green-border:#BBF7D0;
+  --yellow:#CA8A04;--yellow-bg:#FEFCE8;--yellow-border:#FEF08A;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --shadow-hover:0 4px 12px rgba(0,0,0,.1),0 16px 40px rgba(0,0,0,.06);
+  --radius:14px;--radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;min-height:100vh;line-height:1.6;font-size:15px}
+/* ── HEADER ── */
+.header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 40px;position:sticky;top:0;z-index:200;backdrop-filter:blur(16px)}
+.header-inner{max-width:1100px;margin:0 auto;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-dot{width:10px;height:10px;background:var(--accent);border-radius:50%;flex-shrink:0}
+.brand h1{font-size:15px;font-weight:600;color:var(--text);letter-spacing:-.2px}
+.brand span{font-size:13px;color:var(--text3);margin-left:8px}
+.search-wrap{position:relative}
+.search-wrap svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--text3);pointer-events:none;width:15px;height:15px}
+.search-wrap input{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px 8px 34px;border-radius:20px;font-size:13px;width:230px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search-wrap input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(218,119,86,.12)}
+.search-wrap input::placeholder{color:var(--text3)}
+/* ── TABS ── */
+.tabs-wrap{background:var(--surface);border-bottom:1px solid var(--border);padding:0 40px;position:sticky;top:64px;z-index:199}
+.tabs{max-width:1100px;margin:0 auto;display:flex;gap:0;overflow-x:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tab{padding:12px 18px;font-size:13px;font-weight:500;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s;user-select:none}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab-count{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:9px;font-size:10px;font-weight:700;margin-left:5px;background:var(--surface2);color:var(--text3)}
+.tab.active .tab-count{background:var(--accent-light);color:var(--accent)}
+/* ── MAIN ── */
+.main{max-width:1100px;margin:0 auto;padding:36px 40px 60px}
+.section-head{margin:36px 0 18px;display:flex;align-items:center;gap:10px}
+.section-head:first-child{margin-top:0}
+.section-head h2{font-size:12px;font-weight:700;color:var(--text3);letter-spacing:.8px;text-transform:uppercase}
+.section-head-line{flex:1;height:1px;background:var(--border)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(500px,1fr));gap:14px}
+/* ── CARD ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);cursor:pointer;transition:box-shadow .2s,transform .2s;animation:fadeUp .35s ease both}
+.card:hover{box-shadow:var(--shadow-hover);transform:translateY(-1px)}
+.card.expanded{box-shadow:var(--shadow-hover)}
+.card-summary{padding:18px 20px;display:flex;align-items:flex-start;gap:14px}
+.card-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;transition:transform .2s}
+.card:hover .card-icon{transform:scale(1.05)}
+.card-meta{flex:1;min-width:0}
+.card-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;line-height:1.3}
+.card-desc{font-size:12.5px;color:var(--text2);line-height:1.5}
+.card-right{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.2px;white-space:nowrap}
+.chevron{color:var(--text3);transition:transform .25s;flex-shrink:0;font-size:12px}
+.card.expanded .chevron{transform:rotate(180deg)}
+/* card detail */
+.card-detail{display:none;border-top:1px solid var(--border);padding:0 20px 20px;animation:slideDown .22s ease}
+.card.expanded .card-detail{display:block}
+.detail-section{margin-top:16px}
+.detail-label{font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.detail-text{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:0}
+.detail-text strong{color:var(--text);font-weight:600}
+.detail-text code{font-family:"Cascadia Code","JetBrains Mono","Fira Code",monospace;font-size:11.5px;background:var(--surface2);padding:1px 5px;border-radius:4px;color:var(--accent2)}
+pre.cmd{background:#1A1A1A;color:#A3E635;font-family:"Cascadia Code","JetBrains Mono","Fira Code",monospace;font-size:12px;padding:12px 16px;border-radius:var(--radius-sm);overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin-top:8px;line-height:1.6}
+.steps{list-style:none;margin-top:0}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:13px;color:var(--text2)}
+.steps li::before{content:attr(data-n);width:20px;height:20px;border-radius:50%;background:var(--surface2);color:var(--text3);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.tip-box{border-radius:var(--radius-sm);padding:10px 14px;font-size:12.5px;display:flex;align-items:flex-start;gap:8px;margin-top:12px}
+.tip-box.warn{background:var(--orange-bg);border:1px solid var(--orange-border);color:var(--orange)}
+.tip-box.info{background:var(--blue-bg);border:1px solid var(--blue-border);color:var(--blue)}
+.tip-box.success{background:var(--green-bg);border:1px solid var(--green-border);color:var(--green)}
+/* severity themes */
+.card-red .card-icon{background:var(--red-bg);color:var(--red)}
+.card-orange .card-icon{background:var(--orange-bg);color:var(--orange)}
+.card-blue .card-icon{background:var(--blue-bg);color:var(--blue)}
+.card-purple .card-icon{background:var(--purple-bg);color:var(--purple)}
+.card-yellow .card-icon{background:var(--yellow-bg);color:var(--yellow)}
+.card-green .card-icon{background:var(--green-bg);color:var(--green)}
+.card-red .badge{background:var(--red-bg);color:var(--red)}
+.card-orange .badge{background:var(--orange-bg);color:var(--orange)}
+.card-blue .badge{background:var(--blue-bg);color:var(--blue)}
+.card-purple .badge{background:var(--purple-bg);color:var(--purple)}
+.card-yellow .badge{background:var(--yellow-bg);color:var(--yellow)}
+.card-green .badge{background:var(--green-bg);color:var(--green)}
+/* ── FLOWCHART ── */
+.flow-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 32px;animation:fadeUp .35s ease both}
+.flow-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:24px;display:flex;align-items:center;gap:10px}
+.flow-steps{display:flex;flex-direction:column;gap:0}
+.flow-step{display:flex;gap:16px;position:relative}
+.flow-step::before{content:'';position:absolute;left:19px;top:40px;bottom:-1px;width:2px;background:var(--border);z-index:0}
+.flow-step:last-child::before{display:none}
+.step-num{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--text2);flex-shrink:0;z-index:1;transition:background .3s,border-color .3s,color .3s,transform .3s}
+.step-content{padding:8px 0 24px;flex:1}
+.step-q{font-size:14px;font-weight:600;color:var(--text);margin-bottom:6px}
+.step-branches{display:flex;gap:8px;flex-wrap:wrap}
+.branch{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .2s;user-select:none;border:1.5px solid transparent}
+.branch-yes{background:var(--green-bg);color:var(--green);border-color:var(--green-border)}
+.branch-no{background:var(--red-bg);color:var(--red);border-color:var(--red-border)}
+.branch-action{background:var(--accent-light);color:var(--accent);border-color:rgba(218,119,86,.25)}
+.branch:hover{filter:brightness(.95);transform:translateY(-1px)}
+.step-answer{margin-top:10px;padding:12px 16px;background:var(--surface2);border-radius:var(--radius-sm);font-size:13px;color:var(--text2);border-left:3px solid var(--accent);display:none;animation:slideDown .2s ease}
+.step-answer.visible{display:block}
+.flow-step.active .step-num{background:var(--accent);border-color:var(--accent);color:#fff;transform:scale(1.1)}
+/* ── CHECKLIST ── */
+.checklist-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px 32px;animation:fadeUp .35s ease both}
+.checklist-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.cl-progress{height:4px;background:var(--surface2);border-radius:2px;margin-bottom:24px;overflow:hidden}
+.cl-progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),#E8956A);border-radius:2px;width:0;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.cl-item{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s;border-radius:var(--radius-sm)}
+.cl-item:last-child{border-bottom:none;padding-bottom:0}
+.cl-item:hover{background:var(--surface2);margin:0 -8px;padding-left:8px;padding-right:8px}
+.cl-box{width:22px;height:22px;border:2px solid var(--border2);border-radius:6px;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-top:1px}
+.cl-item.checked .cl-box{background:var(--green);border-color:var(--green)}
+.cl-check-icon{opacity:0;transform:scale(0);transition:all .2s}
+.cl-item.checked .cl-check-icon{opacity:1;transform:scale(1)}
+.cl-text{flex:1}
+.cl-text strong{font-size:13.5px;font-weight:600;color:var(--text)}
+.cl-text p{font-size:12px;color:var(--text3);margin-top:2px}
+.cl-tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;margin-left:6px;vertical-align:middle}
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+/* stagger */
+.card:nth-child(1){animation-delay:.03s}
+.card:nth-child(2){animation-delay:.07s}
+.card:nth-child(3){animation-delay:.11s}
+.card:nth-child(4){animation-delay:.15s}
+.card:nth-child(5){animation-delay:.19s}
+.card:nth-child(6){animation-delay:.23s}
+.card:nth-child(7){animation-delay:.27s}
+.hidden{display:none!important}
+.footer{text-align:center;padding:28px 40px;color:var(--text3);font-size:12px;border-top:1px solid var(--border);margin-top:16px}
+@media(max-width:680px){.main{padding:20px 16px}.header,.tabs-wrap{padding:0 16px}.grid{grid-template-columns:1fr}.search-wrap input{width:170px}}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <h1>Codex 中转站故障手册</h1>
+      <span>cc-switch · 流式断流 · 错误速查</span>
+    </div>
+    <div class="search-wrap">
+      <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 3.5a5.5 5.5 0 100 11 5.5 5.5 0 000-11zM2 9a7 7 0 1112.452 4.391l3.328 3.329a.75.75 0 11-1.06 1.06l-3.329-3.328A7 7 0 012 9z" clip-rule="evenodd"/></svg>
+      <input type="text" id="search" placeholder="搜索错误码或关键词…">
+    </div>
+  </div>
+</div>
+
+<div class="tabs-wrap">
+  <div class="tabs">
+    <div class="tab active" data-tab="all">全部 <span class="tab-count" id="cnt-all">9</span></div>
+    <div class="tab" data-tab="stream">断流 <span class="tab-count" id="cnt-stream">2</span></div>
+    <div class="tab" data-tab="auth">认证 <span class="tab-count" id="cnt-auth">2</span></div>
+    <div class="tab" data-tab="gateway">网关 <span class="tab-count" id="cnt-gateway">4</span></div>
+    <div class="tab" data-tab="ccswitch">cc-switch <span class="tab-count" id="cnt-ccswitch">3</span></div>
+  </div>
+</div>
+
+<div class="main">
+
+<div class="section-head"><h2>🔴 断流 · 请求体</h2><div class="section-head-line"></div></div>
+<div class="grid">
+
+<div class="card card-red" data-tab="stream" data-kw="stream disconnected 断流 node_modules 请求体 context 体积">
+  <div class="card-summary">
+    <div class="card-icon">💥</div>
+    <div class="card-meta">
+      <div class="card-title">stream disconnected before completion</div>
+      <div class="card-desc">请求体过大，中转站流式接口撑不住半途断流</div>
+    </div>
+    <div class="card-right"><span class="badge">流式中断</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">错误信息</div>
+      <pre class="cmd">stream disconnected before completion:
+error sending request for url
+(http://127.0.0.1:15721/v1/responses)</pre>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">项目中 <code>node_modules/</code>、<code>dist/</code>、<code>__pycache__/</code> 未排除 → Codex 将 <strong>2000+ 文件（可达 40MB）</strong> 全打入请求体 → 中转站撑不住断流。其他项目正常是因为文件少或已有 <code>.codexignore</code>。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">立即修复</div>
+      <ul class="steps">
+        <li data-n="1">在出问题的项目根目录创建 <code>.codexignore</code></li>
+        <li data-n="2">或运行一键初始化脚本自动生成</li>
+        <li data-n="3">关闭 Codex 该项目会话，重新打开</li>
+      </ul>
+      <pre class="cmd">powershell -File C:\Users\&lt;用户名&gt;\.codex\new-project-init.ps1</pre>
+    </div>
+    <div class="tip-box success">✓ 验证：文件数应从 2000+ 降至 &lt;100，请求体从 40MB 降至 &lt;500KB</div>
+  </div>
+</div>
+
+<div class="card card-yellow" data-tab="stream" data-kw="xhigh reasoning effort 推理档位 extended thinking config.toml">
+  <div class="card-summary">
+    <div class="card-icon">🧠</div>
+    <div class="card-meta">
+      <div class="card-title">xhigh 推理档位放大请求体</div>
+      <div class="card-desc">xhigh 触发 extended thinking，prompt 膨胀叠加大 context 必然超限</div>
+    </div>
+    <div class="card-right"><span class="badge">配置问题</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text"><code>model_reasoning_effort = "xhigh"</code> 触发 extended thinking 模式，系统 prompt 更长，叠加大文件扫描必然触发中转站限制。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">修复（编辑 config.toml）</div>
+      <pre class="cmd"># C:\Users\&lt;用户名&gt;\.codex\config.toml
+# 改前
+model_reasoning_effort = "xhigh"
+# 改后
+model_reasoning_effort = "high"</pre>
+    </div>
+    <div class="tip-box warn">⚠️ xhigh 仅在明确需要最高推理时使用，日常任务 high 足够且更快</div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+
+<div class="section-head"><h2>🔑 认证 · 配额</h2><div class="section-head-line"></div></div>
+<div class="grid">
+
+<div class="card card-red" data-tab="auth" data-kw="401 unauthorized api key 认证 密钥 token 失效">
+  <div class="card-summary">
+    <div class="card-icon">🔐</div>
+    <div class="card-meta">
+      <div class="card-title">401 Unauthorized</div>
+      <div class="card-desc">API Key 无效、已过期，或粘贴时带了多余空格</div>
+    </div>
+    <div class="card-right"><span class="badge">认证失败</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">cc-switch 中配置的 API Key 无效或已过期，中转站向上游验证失败后返回 401。中转站 Key 有效期可能较短。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决步骤</div>
+      <ul class="steps">
+        <li data-n="1">打开 cc-switch → 供应商设置</li>
+        <li data-n="2">重新粘贴有效 API Key（注意无前后空格）</li>
+        <li data-n="3">点保存，等待热切换完成（约 3 秒）</li>
+        <li data-n="4">在 cc-switch 日志确认「Live 配置已接管」</li>
+      </ul>
+    </div>
+    <div class="tip-box info">ℹ️ 中转站 Key 需从服务商渠道定期更新</div>
+  </div>
+</div>
+
+<div class="card card-orange" data-tab="auth" data-kw="402 payment quota 配额 余额 用尽 耗尽">
+  <div class="card-summary">
+    <div class="card-icon">💳</div>
+    <div class="card-meta">
+      <div class="card-title">402 Payment Required</div>
+      <div class="card-desc">免费中转站每日 / 月度配额耗尽</div>
+    </div>
+    <div class="card-right"><span class="badge">余额不足</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">中转站的每日/月度配额已用完，无法继续转发请求。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决步骤</div>
+      <ul class="steps">
+        <li data-n="1">等待配额重置（通常每日 UTC 00:00）</li>
+        <li data-n="2">在 cc-switch 切换到备用供应商</li>
+        <li data-n="3">重要任务绑定个人 OpenAI/Anthropic 官方 Key</li>
+      </ul>
+    </div>
+    <div class="tip-box warn">⚠️ 中转站配额有限，关键项目建议准备自己的备用 Key</div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+
+<div class="section-head"><h2>🌐 网关错误</h2><div class="section-head-line"></div></div>
+<div class="grid">
+
+<div class="card card-yellow" data-tab="gateway" data-kw="501 not implemented responses api wire_api 不支持 接口">
+  <div class="card-summary">
+    <div class="card-icon">🚫</div>
+    <div class="card-meta">
+      <div class="card-title">501 Not Implemented</div>
+      <div class="card-desc">中转站不支持 /v1/responses（OpenAI Responses API）</div>
+    </div>
+    <div class="card-right"><span class="badge">接口不支持</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">Codex 默认使用 <code>/v1/responses</code>（Responses API），但中转站只实现了旧版 <code>/v1/chat/completions</code>，返回 501 表示该端点未实现。这是供应商级别问题，与项目无关。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决方案（二选一）</div>
+      <ul class="steps">
+        <li data-n="A">换供应商：在 cc-switch 切换到支持 Responses API 流式的中转站</li>
+        <li data-n="B">改协议：在 config.toml 对应 provider 段改 wire_api</li>
+      </ul>
+      <pre class="cmd">[model_providers.your_provider]
+wire_api = "chat_completions"  # 从 responses 改为此值</pre>
+    </div>
+    <div class="tip-box info">ℹ️ 修改 wire_api 后需重启 Codex Desktop 生效</div>
+  </div>
+</div>
+
+<div class="card card-blue" data-tab="gateway" data-kw="502 bad gateway upstream 上游 错误 转发失败">
+  <div class="card-summary">
+    <div class="card-icon">🌩️</div>
+    <div class="card-meta">
+      <div class="card-title">502 Bad Gateway</div>
+      <div class="card-desc">中转站已收到请求，但上游 API 返回错误</div>
+    </div>
+    <div class="card-right"><span class="badge">上游错误</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">中转站上游（OpenAI / Anthropic 官方）返回错误，中转站将其转发为 502。常见原因：上游 API 抖动、中转站后端配置失效、模型名称不被上游识别。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决步骤</div>
+      <ul class="steps">
+        <li data-n="1">等待 2–5 分钟后重试</li>
+        <li data-n="2">检查中转站社群/状态页</li>
+        <li data-n="3">cc-switch 切换备用供应商临时顶替</li>
+        <li data-n="4">确认 config.toml 中 model 名称拼写正确</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card card-blue" data-tab="gateway" data-kw="503 service unavailable 不可用 过载 超时 高峰">
+  <div class="card-summary">
+    <div class="card-icon">🔌</div>
+    <div class="card-meta">
+      <div class="card-title">503 Service Unavailable</div>
+      <div class="card-desc">中转站服务器过载或临时停机，高峰期多发</div>
+    </div>
+    <div class="card-right"><span class="badge">服务不可用</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">中转站服务器过载或临时停机。公益免费站在高峰时段（UTC 14:00–22:00）尤其易触发。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决步骤</div>
+      <ul class="steps">
+        <li data-n="1">等待 5–10 分钟后重试</li>
+        <li data-n="2">cc-switch 临时切换其他供应商</li>
+        <li data-n="3">避开高峰时段（UTC 14:00–22:00）使用中转站</li>
+      </ul>
+    </div>
+    <div class="tip-box warn">⚠️ 公益中转站无 SLA 保证，关键任务准备多个备用供应商</div>
+  </div>
+</div>
+
+<div class="card card-blue" data-tab="gateway" data-kw="504 gateway timeout 超时 timeout 太慢 token">
+  <div class="card-summary">
+    <div class="card-icon">⏱️</div>
+    <div class="card-meta">
+      <div class="card-title">504 Gateway Timeout</div>
+      <div class="card-desc">上游 API 响应超时，常因 context 过大或 xhigh 推理太慢</div>
+    </div>
+    <div class="card-right"><span class="badge">网关超时</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">上游 API 响应太慢，中转站等待超时。常见于 token 数过多、xhigh 推理时间过长、上游负载高。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决步骤</div>
+      <ul class="steps">
+        <li data-n="1">精简 .codexignore 减小 context 体积</li>
+        <li data-n="2">将 reasoning_effort 从 xhigh 改为 high</li>
+        <li data-n="3">对话轮次过多时新开会话清空历史</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+
+<div class="section-head"><h2>🔄 cc-switch 专项</h2><div class="section-head-line"></div></div>
+<div class="grid">
+
+<div class="card card-purple" data-tab="ccswitch" data-kw="热切换 hot switch 断流 provider 切换 backup 备份">
+  <div class="card-summary">
+    <div class="card-icon">🔀</div>
+    <div class="card-meta">
+      <div class="card-title">热切换供应商时会话断流</div>
+      <div class="card-desc">切换时 Codex 重新连接，大 context 扫描中途失败后反复恢复</div>
+    </div>
+    <div class="card-right"><span class="badge">cc-switch</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">日志特征</div>
+      <pre class="cmd">[10:22:02] Updated codex Live backup（hot switch）
+[10:22:16] Updated codex Live backup（hot switch）
+[10:26:17] Codex Live 配置已恢复</pre>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text">热切换时 cc-switch 修改 Codex 配置文件，Codex 检测到变更重新连接，若此时有大 context 扫描进行中请求失败，cc-switch 反复尝试从备份恢复。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决</div>
+      <ul class="steps">
+        <li data-n="1">只在 Codex <strong>空闲状态</strong>切换供应商</li>
+        <li data-n="2">切换后等日志出现「Live 配置已接管」再使用</li>
+        <li data-n="3">添加 .codexignore 减少重连时扫描耗时</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card card-purple" data-tab="ccswitch" data-kw="15721 端口 proxy server cc-switch 未启动 connection refused">
+  <div class="card-summary">
+    <div class="card-icon">🔴</div>
+    <div class="card-meta">
+      <div class="card-title">端口 15721 无响应 / cc-switch 未启动</div>
+      <div class="card-desc">本地代理服务未运行，Codex 无法连接中转站</div>
+    </div>
+    <div class="card-right"><span class="badge">cc-switch</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">诊断命令</div>
+      <pre class="cmd">netstat -ano | findstr ":15721"
+# 无输出 = cc-switch 未运行</pre>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">解决步骤</div>
+      <ul class="steps">
+        <li data-n="1">重启 cc-switch 桌面应用</li>
+        <li data-n="2">查看系统托盘是否有 cc-switch 图标</li>
+        <li data-n="3">确认设置中「启用本地代理」已勾选</li>
+        <li data-n="4">端口被占用时：<code>taskkill /PID &lt;pid&gt; /F</code> 后重启</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card card-purple" data-tab="ccswitch" data-kw="disable response storage wire_api 全量 重传 缓存 context">
+  <div class="card-summary">
+    <div class="card-icon">💾</div>
+    <div class="card-meta">
+      <div class="card-title">每轮对话全量重传 context</div>
+      <div class="card-desc">disable_response_storage=true 禁用服务端缓存，每轮必传完整历史</div>
+    </div>
+    <div class="card-right"><span class="badge">cc-switch</span><span class="chevron">▼</span></div>
+  </div>
+  <div class="card-detail">
+    <div class="detail-section">
+      <div class="detail-label">根本原因</div>
+      <div class="detail-text"><code>config.toml</code> 中 <code>disable_response_storage = true</code> 禁用服务端 context 缓存，每轮请求都携带完整历史，随轮次增加越来越慢，最终断流。</div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">建议</div>
+      <ul class="steps">
+        <li data-n="1">中转站支持 storage 则改为 false</li>
+        <li data-n="2">必须保持 true 时更严格控制 context 体积</li>
+        <li data-n="3">对话轮次超 20 轮主动新开会话</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</div><!-- /grid -->
+
+<div class="section-head"><h2>🗺️ 快速诊断流程</h2><div class="section-head-line"></div></div>
+<div class="flow-card">
+  <div class="flow-title">⚡ 点击选项，一步步定位问题</div>
+  <div class="flow-steps" id="flow">
+
+    <div class="flow-step" id="fs1">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-q">cc-switch 正在运行吗？（系统托盘有图标）</div>
+        <div class="step-branches">
+          <div class="branch branch-yes" onclick="flowAnswer(1,'yes')">✓ 是，在运行</div>
+          <div class="branch branch-no" onclick="flowAnswer(1,'no')">✗ 没看到</div>
+        </div>
+        <div class="step-answer" id="fa1-no">
+          <strong>→ 先启动 cc-switch</strong><br>
+          重启桌面应用，确认托盘出现图标后再试。若端口被占：<code>netstat -ano | findstr :15721</code> 找 PID 后 <code>taskkill /PID &lt;pid&gt; /F</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step" id="fs2">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-q">错误信息中包含 "stream disconnected"？</div>
+        <div class="step-branches">
+          <div class="branch branch-yes" onclick="flowAnswer(2,'yes')">✓ 是</div>
+          <div class="branch branch-no" onclick="flowAnswer(2,'no')">✗ 不是</div>
+        </div>
+        <div class="step-answer" id="fa2-yes">
+          <strong>→ 请求体过大，执行以下命令查文件数：</strong><br>
+          <code>Get-ChildItem &lt;项目路径&gt; -Recurse -File | Measure-Object</code><br><br>
+          文件数 &gt; 200 → 立即创建 <code>.codexignore</code>（运行 <code>new-project-init.ps1</code>）<br>
+          文件数正常但仍断 → 改 <code>model_reasoning_effort = "high"</code>，或新开会话
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-step" id="fs3">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-q">HTTP 错误码是多少？</div>
+        <div class="step-branches">
+          <div class="branch branch-action" onclick="flowAnswer(3,'401')">401</div>
+          <div class="branch branch-action" onclick="flowAnswer(3,'402')">402</div>
+          <div class="branch branch-action" onclick="flowAnswer(3,'501')">501</div>
+          <div class="branch branch-action" onclick="flowAnswer(3,'502')">502</div>
+          <div class="branch branch-action" onclick="flowAnswer(3,'503')">503 / 504</div>
+        </div>
+        <div class="step-answer" id="fa3-401"><strong>401 →</strong> API Key 失效，打开 cc-switch 供应商设置重新粘贴有效 Key</div>
+        <div class="step-answer" id="fa3-402"><strong>402 →</strong> 配额耗尽，等待重置（UTC 00:00）或切换备用供应商</div>
+        <div class="step-answer" id="fa3-501"><strong>501 →</strong> 中转站不支持 /v1/responses，换支持 Responses API 的供应商，或在 config.toml 改 <code>wire_api = "chat_completions"</code></div>
+        <div class="step-answer" id="fa3-502"><strong>502 →</strong> 上游 API 抖动，等 2–5 分钟重试或切换备用供应商</div>
+        <div class="step-answer" id="fa3-503"><strong>503/504 →</strong> 中转站过载/超时，等 5–10 分钟或切换备用供应商；避开 UTC 14–22 高峰</div>
+      </div>
+    </div>
+
+    <div class="flow-step" id="fs4">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <div class="step-q">问题发生在切换供应商后？</div>
+        <div class="step-branches">
+          <div class="branch branch-yes" onclick="flowAnswer(4,'yes')">✓ 是，刚切换完就断了</div>
+          <div class="branch branch-no" onclick="flowAnswer(4,'no')">✗ 不是</div>
+        </div>
+        <div class="step-answer" id="fa4-yes">
+          <strong>→ 热切换时机问题</strong><br>
+          确保 Codex <strong>空闲状态</strong>再切换（无进行中对话）。切换后等 cc-switch 日志出现「Live 配置已接管」再发请求。
+        </div>
+        <div class="step-answer" id="fa4-no">
+          <strong>→ 其他情况</strong><br>
+          查看 cc-switch 日志（<code>C:\Users\&lt;用户名&gt;\.cc-switch\logs\cc-switch.log</code>）寻找具体错误行，或检查 <code>disable_response_storage</code> 配置。
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div style="margin-top:18px;text-align:right">
+    <span onclick="resetFlow()" style="font-size:12px;color:var(--accent);cursor:pointer;font-weight:500">↺ 重置流程</span>
+  </div>
+</div>
+
+<div class="section-head"><h2>✅ 新项目防护清单</h2><div class="section-head-line"></div></div>
+<div class="checklist-card">
+  <div class="checklist-title">🛡️ 开工前全部打勾，杜绝中转站断流</div>
+  <div class="cl-progress"><div class="cl-progress-bar" id="clBar"></div></div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong>项目根目录存在 <code>.codexignore</code></strong>
+      <span class="cl-tag" style="background:var(--red-bg);color:var(--red)">必须</span>
+      <p>运行 <code>powershell -File C:\Users\&lt;用户名&gt;\.codex\new-project-init.ps1</code> 一键生成</p>
+    </div>
+  </div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong><code>node_modules/</code> · <code>dist/</code> · <code>__pycache__/</code> 已排除</strong>
+      <span class="cl-tag" style="background:var(--red-bg);color:var(--red)">必须</span>
+      <p>验证：Codex 扫描文件数应 &lt; 200，请求体 &lt; 500KB</p>
+    </div>
+  </div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong>config.toml 中 <code>model_reasoning_effort = "high"</code></strong>
+      <span class="cl-tag" style="background:var(--red-bg);color:var(--red)">必须</span>
+      <p>文件：<code>C:\Users\&lt;用户名&gt;\.codex\config.toml</code>（非 xhigh）</p>
+    </div>
+  </div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong>Codex++ Context Meter 占用 &lt; 40%</strong>
+      <span class="cl-tag" style="background:var(--blue-bg);color:var(--blue)">推荐</span>
+      <p>超过 70% 立即新开会话，避免请求体膨胀超限</p>
+    </div>
+  </div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong>供应商切换只在 Codex 空闲时进行</strong>
+      <span class="cl-tag" style="background:var(--blue-bg);color:var(--blue)">推荐</span>
+      <p>切换后等「Live 配置已接管」出现再发请求</p>
+    </div>
+  </div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong>cc-switch 中准备 2 个以上备用供应商</strong>
+      <span class="cl-tag" style="background:var(--blue-bg);color:var(--blue)">推荐</span>
+      <p>当前 Codex：备用中转站 A · Claude：备用中转站 B</p>
+    </div>
+  </div>
+
+  <div class="cl-item" onclick="toggleCheck(this)">
+    <div class="cl-box"><svg class="cl-check-icon" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="cl-text">
+      <strong>设计文档 &gt;10KB 的 .md 放入 <code>docs/</code> 并加入 ignore</strong>
+      <span class="cl-tag" style="background:var(--green-bg);color:var(--green)">可选</span>
+      <p>只保留 AGENTS.md 在根目录供 Codex 读取指令</p>
+    </div>
+  </div>
+
+</div><!-- /checklist -->
+</div><!-- /main -->
+
+<div class="footer">
+  Codex + cc-switch 故障手册 · 基于真实排查案例 · 2026-07-10 &nbsp;·&nbsp;
+  cc-switch v3.13.0 · 中转站 · wire_api = responses
+</div>
+<script>
+// ── TAB FILTER ──
+const tabs = document.querySelectorAll('.tab');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('active'));
+  t.classList.add('active');
+  const v = t.dataset.tab;
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('hidden', v !== 'all' && c.dataset.tab !== v);
+  });
+  document.querySelectorAll('.section-head').forEach(sh => {
+    const sib = sh.nextElementSibling;
+    if (!sib || !sib.classList.contains('grid')) return;
+    const hasVisible = [...sib.querySelectorAll('.card')].some(c => !c.classList.contains('hidden'));
+    sh.classList.toggle('hidden', !hasVisible);
+  });
+}));
+
+// ── SEARCH ──
+document.getElementById('search').addEventListener('input', function() {
+  const q = this.value.trim().toLowerCase();
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelector('[data-tab="all"]').classList.add('active');
+  document.querySelectorAll('.card').forEach(c => {
+    const hay = (c.dataset.kw || '') + ' ' + c.innerText;
+    c.classList.toggle('hidden', q.length > 0 && !hay.toLowerCase().includes(q));
+  });
+  document.querySelectorAll('.section-head').forEach(sh => {
+    const sib = sh.nextElementSibling;
+    if (!sib || !sib.classList.contains('grid')) return;
+    const hasVisible = [...sib.querySelectorAll('.card')].some(c => !c.classList.contains('hidden'));
+    sh.classList.toggle('hidden', q.length > 0 && !hasVisible);
+  });
+});
+document.getElementById('search').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = ''; e.target.dispatchEvent(new Event('input')); }
+});
+
+// ── CARD EXPAND ──
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('click', () => {
+    const wasOpen = card.classList.contains('expanded');
+    document.querySelectorAll('.card.expanded').forEach(c => c.classList.remove('expanded'));
+    if (!wasOpen) card.classList.add('expanded');
+  });
+});
+
+// ── FLOWCHART ──
+const flowState = {};
+function flowAnswer(step, choice) {
+  // hide all previous answers for this step
+  const allAns = document.querySelectorAll('[id^="fa' + step + '-"]');
+  allAns.forEach(a => { a.classList.remove('visible'); });
+  // show chosen answer
+  const ans = document.getElementById('fa' + step + '-' + choice);
+  if (ans) { ans.classList.add('visible'); }
+  // mark step active
+  document.querySelectorAll('.flow-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('fs' + step).classList.add('active');
+  flowState[step] = choice;
+}
+function resetFlow() {
+  document.querySelectorAll('.step-answer').forEach(a => a.classList.remove('visible'));
+  document.querySelectorAll('.flow-step').forEach(s => s.classList.remove('active'));
+  Object.keys(flowState).forEach(k => delete flowState[k]);
+}
+
+// ── CHECKLIST ──
+function toggleCheck(item) {
+  item.classList.toggle('checked');
+  updateProgress();
+}
+function updateProgress() {
+  const total = document.querySelectorAll('.cl-item').length;
+  const done = document.querySelectorAll('.cl-item.checked').length;
+  const pct = Math.round(done / total * 100);
+  document.getElementById('clBar').style.width = pct + '%';
+}
+
+// ── STAGGER ANIMATION ON TAB SWITCH ──
+function restaggerVisible() {
+  let i = 0;
+  document.querySelectorAll('.card:not(.hidden)').forEach(c => {
+    c.style.animationDelay = (i * 0.04) + 's';
+    c.style.animation = 'none';
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        c.style.animation = '';
+        c.style.animationDelay = (i * 0.04) + 's';
+      });
+    });
+    i++;
+  });
+}
+tabs.forEach(t => t.addEventListener('click', () => setTimeout(restaggerVisible, 10)));
+</script>
+</body>
+</html>
